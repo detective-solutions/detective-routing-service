@@ -1,56 +1,41 @@
+import base64
 import json
 import requests
 
 from flask import Flask, request
-from flask_restful import Resource
+from flask_restful import Resource, Api
 
 
 # TODO: Authenticate request
 class RoutingView(Resource):
 
-    @staticmethod
-    def get_service_url(url, keyword):
-
-        # function to define whether a stage is send to spark-module or to pandas module
-        if (url == "") and (keyword == "dss"):
-            return "http://detective-pandas-service/ddl"
-        elif (url != "") and (keyword == "dss"):
-            return "http://detective-spark-service/ddl"
-        elif (url == "") and (keyword == "dps"):
-            return "http://detective-pandas-service/ddl"
-        else:
-            return ""
-
-    @staticmethod
-    def request_stage_processing(url, stages):
-        headers = {'content-type': 'application/json'}
-        r = requests.post(url, data=json.dumps(stages), headers=headers)
-        if r.status_code is 200:
-            return json.loads(r.text)["data"]
-        else:
-            print(r.status_code, "processing was not successful!")
-            return stages
-
-    def get(self):
-        r = requests.get("http://detective-spark-service/ddl")
-        print(r.status_code, r.text)
-        return {"response": [json.loads(r.text)]}
-
     def post(self):
 
-        # check request data for type of data this is defined by URL and keyword
-        request_data = json.loads(request.data)
-        url = request_data["url"]
-        keyword = request_data["type"]
+        service = {
+            0: 'http://detective-pandas-service:5002/dps',
+            1: 'http://detective-spark-service:5001/ddl',
+        }
 
-        # get service url based on keyword and url and check whether the output fine
-        service_url = self.get_service_url(url, keyword)
-        if service_url != "":
-            request_data["data"] = self.request_stage_processing(service_url, request_data["stages"])
+        print(request.data)
+        request_data = json.loads(request.data)
+        data_id = request_data['stages'][0]['attribute']['data_id']
+
+        # encode base64 code to path in case of cloud service otherwise use the id
+        if request_data['service'] == 1:
+            data_id = base64.b64decode(data_id)
+
+        payload = {'data_id': data_id.decode("utf-8"), 'stages': request_data['stages']}
+        print(payload)
+
+        r = requests.post(service[request_data['service']], data=json.dumps(payload))
+        if r.status_code == 200:
+            return {'data': json.loads(r.text)["data"]}
         else:
-            print("service_url was not defined therefore no stage processing was possible, check type and url handed"
-                  "over")
-        return request_data
+            print(f'{r.status_code}: {r.text}')
+            return {'data': request_data['stages']}
+
+    def get(self):
+        return {'service': ["router"]}
 
 
 
