@@ -16,7 +16,6 @@ class RoutingView(Resource):
             1: 'http://detective-spark-service:5001/ddl',
         }
 
-        print('request', json.loads(request.data))
         request_data = json.loads(request.data)
         data_id = request_data['stages'][0]['attribute']['data_id']
 
@@ -26,7 +25,6 @@ class RoutingView(Resource):
             data_id = data_id.decode('utf-8')
 
         payload = {'data_id': data_id, 'stages': request_data['stages']}
-        print(payload)
 
         r = requests.post(service[request_data['service']], data=json.dumps(payload))
         if r.status_code == 200:
