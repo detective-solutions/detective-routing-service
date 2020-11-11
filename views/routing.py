@@ -16,15 +16,16 @@ class RoutingView(Resource):
             1: 'http://detective-spark-service:5001/ddl',
         }
 
-        print(request.data)
+        print('request', json.loads(request.data))
         request_data = json.loads(request.data)
         data_id = request_data['stages'][0]['attribute']['data_id']
 
         # encode base64 code to path in case of cloud service otherwise use the id
         if request_data['service'] == 1:
             data_id = base64.b64decode(data_id)
+            data_id = data_id.decode('utf-8')
 
-        payload = {'data_id': data_id.decode("utf-8"), 'stages': request_data['stages']}
+        payload = {'data_id': data_id, 'stages': request_data['stages']}
         print(payload)
 
         r = requests.post(service[request_data['service']], data=json.dumps(payload))
