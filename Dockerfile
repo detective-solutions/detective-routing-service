@@ -12,4 +12,4 @@ RUN pip install -r requirements.txt
 
 COPY . /app/
 
-CMD ["python", "routing.py" ]
+CMD ["/bin/bash", "docker-entrypoint.sh"]
